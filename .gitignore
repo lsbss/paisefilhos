@@ -1,0 +1,10 @@
+# Cache gerado pela engine: imports, shaders, layout do editor.
+# Nunca versionar - e regenerado no primeiro import.
+.godot/
+
+# Exportacoes e artefatos de build
+/build/
+/export/
+export_presets.cfg
+
+*.translation

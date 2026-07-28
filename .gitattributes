@@ -1,0 +1,10 @@
+# Godot le e escreve tudo em LF. Sem isto, o Windows converte para CRLF e
+# cada .tscn tocado pelo editor vira um diff inteiro reescrito.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ogg binary
+*.wav binary
+*.glb binary
+*.ctex binary

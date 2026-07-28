@@ -1,0 +1,78 @@
+[gd_scene load_steps=2 format=3 uid="uid://f9a1e8b4c2d7"]
+
+[ext_resource type="Script" uid="uid://dfubg2slivt51" path="res://scripts/config_menu.gd" id="1_mkq2"]
+
+[node name="ConfigMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_mkq2")
+
+[node name="Panel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 320.0
+offset_top = 160.0
+offset_right = 960.0
+offset_bottom = 560.0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Panel"]
+layout_mode = 0
+offset_left = 80.0
+offset_top = 40.0
+offset_right = 560.0
+offset_bottom = 360.0
+alignment = 1
+
+[node name="Title" type="Label" parent="Panel/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Hora do Banho"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Panel/VBoxContainer"]
+layout_mode = 2
+text = "Escolha a configuração da partida"
+horizontal_alignment = 1
+
+[node name="ModeLabel" type="Label" parent="Panel/VBoxContainer"]
+layout_mode = 2
+text = "Modo"
+
+[node name="ModeOption" type="OptionButton" parent="Panel/VBoxContainer"]
+layout_mode = 2
+
+[node name="ChildLabel" type="Label" parent="Panel/VBoxContainer"]
+layout_mode = 2
+text = "Quantidade de filhos"
+
+[node name="ChildSlider" type="HSlider" parent="Panel/VBoxContainer"]
+layout_mode = 2
+min_value = 1.0
+max_value = 6.0
+value = 3.0
+
+[node name="ChildValue" type="Label" parent="Panel/VBoxContainer"]
+layout_mode = 2
+text = "3"
+
+[node name="TimeLabel" type="Label" parent="Panel/VBoxContainer"]
+layout_mode = 2
+text = "Tempo da partida (segundos)"
+
+[node name="TimeSlider" type="HSlider" parent="Panel/VBoxContainer"]
+layout_mode = 2
+min_value = 20.0
+max_value = 120.0
+step = 10.0
+value = 60.0
+
+[node name="TimeValue" type="Label" parent="Panel/VBoxContainer"]
+layout_mode = 2
+text = "60"
+
+[node name="StartButton" type="Button" parent="Panel/VBoxContainer"]
+layout_mode = 2
+text = "Iniciar partida"
