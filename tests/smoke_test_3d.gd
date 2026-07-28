@@ -14,6 +14,7 @@ func _ready() -> void:
 	await _test_player()
 	await _test_level()
 	await _test_child_ai()
+	await _test_fim_de_partida()
 	_finish()
 
 func _test_player() -> void:
@@ -121,6 +122,59 @@ func _test_child_ai() -> void:
 		for i in range(8):
 			await get_tree().physics_frame
 	check(gm.caught_children > antes, "encostar no filho registra captura")
+
+	level.queue_free()
+	await get_tree().process_frame
+
+func _test_fim_de_partida() -> void:
+	print("== Fim de partida 3D ==")
+	var gm := get_node_or_null("/root/GameManager")
+	if gm == null:
+		check(false, "GameManager disponivel")
+		return
+	# Sem auto_return_to_menu = false, end_game() troca de cena e libera
+	# este proprio no no meio do teste.
+	gm.auto_return_to_menu = false
+	gm.escape_threshold = 999
+	gm.child_count = 6
+	gm.caught_children = 0
+	gm.escaped_children = 0
+	gm.time_remaining = 300.0
+	gm.last_result = ""
+	gm.game_active = true
+
+	var level: Node3D = load("res://scenes/3d/Level3D.tscn").instantiate()
+	add_child(level)
+	for i in range(10):
+		await get_tree().physics_frame
+
+	# Fuga: coloca um filho dentro da area da porta da rua.
+	var saida: Node3D = get_tree().get_first_node_in_group("exit")
+	var fugitivo: Node3D = get_tree().get_first_node_in_group("child")
+	var antes: int = gm.escaped_children
+	if fugitivo != null and saida != null:
+		fugitivo.global_position = saida.global_position
+		for i in range(8):
+			await get_tree().physics_frame
+	check(gm.escaped_children > antes, "entrar na porta da rua registra fuga")
+
+	# O banheiro existe e e alcancavel: e o destino do pai/mae na proxima fatia.
+	var banheiro: Node3D = get_tree().get_first_node_in_group("bathroom")
+	var region := level.find_child("NavigationRegion3D", true, false) as NavigationRegion3D
+	var ate_banheiro := 0
+	if banheiro != null and region != null:
+		ate_banheiro = NavigationServer3D.map_get_path(
+			region.get_navigation_map(), Vector3(0, 0, 0), banheiro.global_position, true).size()
+	check(ate_banheiro >= 2, "ha caminho navegavel do corredor ate o banheiro")
+
+	# Fim do tempo encerra a partida.
+	gm.game_active = true
+	gm.last_result = ""
+	gm.time_remaining = 0.01
+	for i in range(4):
+		await get_tree().process_frame
+	check(gm.last_result == "time_up", "fim do tempo encerra a partida com 'time_up'")
+	check(not gm.game_active, "partida encerrada desliga game_active")
 
 	level.queue_free()
 	await get_tree().process_frame
