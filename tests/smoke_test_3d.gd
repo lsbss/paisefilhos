@@ -55,17 +55,6 @@ func _test_level() -> void:
 	var poligonos: int = region.navigation_mesh.get_polygon_count() if region.navigation_mesh != null else 0
 	check(poligonos > 0, "navmesh assou poligonos (%d)" % poligonos)
 
-	var vs: PackedVector3Array = region.navigation_mesh.get_vertices()
-	if vs.size() > 0:
-		var vmin := vs[0]
-		var vmax := vs[0]
-		for v in vs:
-			vmin = vmin.min(v)
-			vmax = vmax.max(v)
-		print("     navmesh abrange de %s ate %s" % [str(vmin), str(vmax)])
-		print("     regiao transform: %s" % str(region.global_transform.origin))
-		print("     saida em: %s" % str(exit_node.global_position))
-
 	var todos_alcancam := false
 	if spawns != null and exit_node != null:
 		# Espera o mapa ficar consultavel, ate 90 frames de fisica.
