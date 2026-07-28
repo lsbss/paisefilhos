@@ -13,6 +13,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await _test_player()
 	await _test_level()
+	await _test_child_ai()
 	_finish()
 
 func _test_player() -> void:
@@ -72,6 +73,55 @@ func _test_level() -> void:
 				break
 			await get_tree().physics_frame
 	check(todos_alcancam, "todo spawn tem caminho navegavel ate a porta da rua")
+	level.queue_free()
+	await get_tree().process_frame
+
+func _test_child_ai() -> void:
+	print("== IA do filho 3D ==")
+	var gm := get_node_or_null("/root/GameManager")
+	if gm == null:
+		check(false, "GameManager disponivel")
+		return
+	gm.child_count = 6
+	gm.caught_children = 0
+	gm.escaped_children = 0
+	gm.auto_return_to_menu = false
+	gm.escape_threshold = 999
+	gm.time_remaining = 300.0
+	gm.game_active = true
+
+	var level: Node3D = load("res://scenes/3d/Level3D.tscn").instantiate()
+	add_child(level)
+	for i in range(10):
+		await get_tree().physics_frame
+
+	var filhos := get_tree().get_nodes_in_group("child")
+	check(filhos.size() == 6, "spawnou 6 filhos (spawnou %d)" % filhos.size())
+
+	var inicio := {}
+	for c in filhos:
+		inicio[c] = c.global_position
+	for i in range(150):
+		await get_tree().physics_frame
+	var moveram := 0
+	for c in filhos:
+		if is_instance_valid(c) and c.global_position.distance_to(inicio[c]) > 0.5:
+			moveram += 1
+	check(moveram > 0, "a IA move os filhos (%d de %d)" % [moveram, filhos.size()])
+
+	var player: Node3D = get_tree().get_first_node_in_group("player")
+	var alvo: Node3D = null
+	for c in get_tree().get_nodes_in_group("child"):
+		if is_instance_valid(c):
+			alvo = c
+			break
+	var antes: int = gm.caught_children
+	if alvo != null and player != null:
+		player.global_position = alvo.global_position
+		for i in range(8):
+			await get_tree().physics_frame
+	check(gm.caught_children > antes, "encostar no filho registra captura")
+
 	level.queue_free()
 	await get_tree().process_frame
 
