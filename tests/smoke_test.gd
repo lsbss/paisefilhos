@@ -47,6 +47,21 @@ func _test_main_menu() -> void:
 		check(menu.find_child("ChildSlider", true, false) != null, "menu tem slider de quantidade de filhos")
 		check(menu.find_child("TimeSlider", true, false) != null, "menu tem slider de tempo de partida")
 		check(menu.find_child("StartButton", true, false) != null, "menu tem botao de iniciar partida")
+
+		# Entregar seis filhos no banheiro leva muito mais tempo que encostar
+		# em seis: o tempo sugerido acompanha o modo escolhido.
+		var seletor: OptionButton = menu.find_child("ModeOption", true, false)
+		var slider_tempo: HSlider = menu.find_child("TimeSlider", true, false)
+		if seletor != null and slider_tempo != null:
+			seletor.selected = 1
+			seletor.item_selected.emit(1)
+			await get_tree().process_frame
+			check(slider_tempo.value >= 120.0,
+				"modo 3D sugere partida mais longa (%d s)" % int(slider_tempo.value))
+			seletor.selected = 0
+			seletor.item_selected.emit(0)
+			await get_tree().process_frame
+			check(slider_tempo.value == 60.0, "modo 2D volta para 60 s")
 		check(menu.find_child("ModeOption", true, false) != null, "menu tem seletor de modo 2D/3D")
 	main.queue_free()
 	await get_tree().process_frame

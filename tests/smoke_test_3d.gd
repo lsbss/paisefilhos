@@ -184,6 +184,12 @@ func _test_mao_dada() -> void:
 		"entregar no banheiro conta os %d rebocados" % rebocados_antes)
 	check(player.get_held_info()["count"] == 0, "entrega esvazia as maos")
 
+	var hud := level.find_child("HUD", true, false)
+	check(hud != null, "HUD existe no nivel 3D")
+	if hud != null:
+		check(hud.find_child("HeldLabel", true, false) != null, "HUD tem contador de mao dada")
+		check(hud.find_child("HoldBar", true, false) != null, "HUD tem barra de resistencia")
+
 	level.queue_free()
 	await get_tree().process_frame
 
