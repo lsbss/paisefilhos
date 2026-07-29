@@ -29,6 +29,7 @@ func _ready() -> void:
 	exit_area.add_to_group("exit")
 	bathroom_area.add_to_group("bathroom")
 	exit_area.body_entered.connect(_on_exit_body_entered)
+	bathroom_area.body_entered.connect(_on_bathroom_body_entered)
 
 	_avisar_se_navmesh_vazia()
 
@@ -68,3 +69,7 @@ func spawn_children() -> void:
 func _on_exit_body_entered(body: Node3D) -> void:
 	if body.has_method("on_escape"):
 		body.on_escape()
+
+func _on_bathroom_body_entered(body: Node3D) -> void:
+	if body.has_method("deliver_held"):
+		body.deliver_held()

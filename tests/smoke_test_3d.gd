@@ -14,6 +14,8 @@ func _ready() -> void:
 	await _test_player()
 	await _test_level()
 	await _test_child_ai()
+	await _test_mao_dada()
+	await _test_casos_de_borda()
 	await _test_fim_de_partida()
 	_finish()
 
@@ -121,7 +123,114 @@ func _test_child_ai() -> void:
 		player.global_position = alvo.global_position
 		for i in range(8):
 			await get_tree().physics_frame
-	check(gm.caught_children > antes, "encostar no filho registra captura")
+	check(gm.caught_children == antes, "encostar NAO captura mais na hora")
+
+	level.queue_free()
+	await get_tree().process_frame
+
+func _test_mao_dada() -> void:
+	print("== Mao dada ==")
+	var gm := get_node_or_null("/root/GameManager")
+	if gm == null:
+		check(false, "GameManager disponivel")
+		return
+	gm.child_count = 6
+	gm.caught_children = 0
+	gm.escaped_children = 0
+	gm.auto_return_to_menu = false
+	gm.escape_threshold = 999
+	gm.time_remaining = 300.0
+	gm.game_active = true
+
+	var level: Node3D = load("res://scenes/3d/Level3D.tscn").instantiate()
+	add_child(level)
+	for i in range(10):
+		await get_tree().physics_frame
+
+	var player: Node3D = get_tree().get_first_node_in_group("player")
+	var filhos := get_tree().get_nodes_in_group("child")
+	check(player.has_method("get_held_info"), "player expoe get_held_info()")
+
+	# Encostar em tres filhos: so dois podem ser rebocados.
+	var antes: int = gm.caught_children
+	for i in range(3):
+		if i < filhos.size():
+			player.global_position = filhos[i].global_position
+			for j in range(4):
+				await get_tree().physics_frame
+	var info: Dictionary = player.get_held_info()
+	check(info["count"] == 2, "reboca no maximo 2 filhos (rebocando %d)" % info["count"])
+	check(gm.caught_children == antes, "rebocar NAO conta como capturado")
+
+	# Filho rebocado segue o pai/mae.
+	var rebocado: Node3D = player.held_children[0]
+	player.global_position = Vector3(0, 0, 0)
+	for i in range(40):
+		await get_tree().physics_frame
+	check(rebocado.global_position.distance_to(player.global_position) < 2.5,
+		"filho rebocado segue o pai/mae")
+
+	# Penalidade de velocidade acumula por filho rebocado.
+	check(player.current_speed() < player.SPEED, "rebocar deixa o pai/mae mais lento")
+
+	# Entrega: levar os rebocados ao banheiro e o que marca ponto.
+	var banheiro: Node3D = get_tree().get_first_node_in_group("bathroom")
+	var rebocados_antes: int = player.get_held_info()["count"]
+	var capturados_antes: int = gm.caught_children
+	player.global_position = banheiro.global_position
+	for i in range(8):
+		await get_tree().physics_frame
+	check(gm.caught_children == capturados_antes + rebocados_antes,
+		"entregar no banheiro conta os %d rebocados" % rebocados_antes)
+	check(player.get_held_info()["count"] == 0, "entrega esvazia as maos")
+
+	level.queue_free()
+	await get_tree().process_frame
+
+func _test_casos_de_borda() -> void:
+	print("== Casos de borda da mao dada ==")
+	var gm := get_node_or_null("/root/GameManager")
+	if gm == null:
+		return
+	gm.child_count = 6
+	gm.caught_children = 0
+	gm.escaped_children = 0
+	gm.auto_return_to_menu = false
+	gm.escape_threshold = 999
+	gm.time_remaining = 300.0
+	gm.game_active = true
+
+	var level: Node3D = load("res://scenes/3d/Level3D.tscn").instantiate()
+	add_child(level)
+	for i in range(10):
+		await get_tree().physics_frame
+
+	var player: Node3D = get_tree().get_first_node_in_group("player")
+	var filhos := get_tree().get_nodes_in_group("child")
+
+	# CASO 1: filho de mao dada NAO conta como fuga ao cruzar a porta da rua.
+	# Sem isto o pai/mae faz o filho escapar ao carrega-lo pela porta.
+	player.global_position = filhos[0].global_position
+	for i in range(4):
+		await get_tree().physics_frame
+	check(player.get_held_info()["count"] == 1, "pegou um filho para o teste da porta")
+	var fugas_antes: int = gm.escaped_children
+	var saida: Node3D = get_tree().get_first_node_in_group("exit")
+	# Coloca o PROPRIO filho rebocado dentro da area, e nao o pai/mae. Movendo
+	# so o pai/mae, o filho fica ~1m atras e talvez nem entre na area: o teste
+	# passaria sem ter testado nada.
+	player.held_children[0].global_position = saida.global_position
+	for i in range(8):
+		await get_tree().physics_frame
+	check(gm.escaped_children == fugas_antes,
+		"filho de mao dada NAO escapa ao passar pela porta da rua")
+
+	# CASO 2: imunidade apos se soltar impede repegar no mesmo passo.
+	var rebocado: Node3D = player.held_children[0]
+	rebocado.break_free()
+	await get_tree().physics_frame
+	check(not rebocado.can_be_grabbed(), "filho recem-solto fica imune por um tempo")
+	check(player.get_held_info()["count"] == 0, "soltar tira o filho das maos do pai/mae")
 
 	level.queue_free()
 	await get_tree().process_frame
